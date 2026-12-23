@@ -679,4 +679,24 @@ describe('a wake is delivered when its turn starts', () => {
     expect(w.delivered).toEqual([REPLY.id])
     w.link.dispose()
   })
+
+  test('Try again pressed as the next process takes the claim over: the reply goes in again, once', async () => {
+    const first = world()
+    first.link.start()
+    await ticks(first.host, 70)
+    first.link.dispose()
+    await ticks(first.host, 2)
+    const w = world([REPLY], first.host)
+    const write = w.host.writeFile
+    // The press lands just before the write, which makes the folder again, as `$.fs.write` does.
+    w.host.writeFile = async (path: string, text: string) => {
+      if (path === `${CLAIM}/by` && w.noTurn(REPLY.id)) w.tryAgain(REPLY.id)
+      await write(path, text)
+      if (path.startsWith(`${CLAIM}/`)) w.host.files.set(CLAIM, '')
+    }
+    w.link.start()
+    await ticks(w.host, 60)
+    expect(w.wakes()).toHaveLength(1)
+    w.link.dispose()
+  })
 })

@@ -2434,6 +2434,11 @@ export class InboxLink {
     const now = await this.host.now()
     for (const { command: { id } } of group) {
       await this.host.writeFile(`${this.claimDir(id)}/by`, this.options.instanceId)
+      // Try again removed the claim meanwhile and that write made its folder again: given back, the reply is new.
+      if (!(await this.host.exists(`${this.claimDir(id)}/no_turn`))) {
+        await this.release(id)
+        return true
+      }
       this.pending.delete(id)
       this.settled.add(id)
       this.handedOver.add(id)
